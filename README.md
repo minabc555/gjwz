@@ -52,6 +52,12 @@ npm run typecheck
 
 本站是 Next.js 静态导出（`output: 'export'`），Cloudflare Pages 走 Git 集成自动构建。
 
+> ⚠️ **必须用 Pages，不能用 Workers。** 本站是纯静态导出，没有服务端逻辑。
+> 若在 Workers 里创建项目并选 Next.js 框架预设，Cloudflare 会启用 OpenNext SSR
+> 适配器并自动执行 `npx wrangler deploy`，既与 `output: 'export'` 冲突，
+> 又会因新版 wrangler 要求 Node ≥ 22.19 而失败（报 `zstd: createZstdDecompress
+> .bind` undefined）。Pages 项目没有 deploy 命令，纯静态托管，无需任何适配器。
+
 ### 1. 推代码到 GitHub
 
 ```bash
@@ -65,7 +71,7 @@ git push -u origin main
 
 ### 2. Cloudflare Dashboard 创建 Pages 项目
 
-Workers & Pages → Create → Pages → **Connect to Git** → 选中刚才推的仓库。
+Workers & Pages → Create → **Pages**（不是 Workers）→ **Connect to Git** → 选中刚才推的仓库。
 
 ### 3. 构建设置（关键三项）
 
@@ -87,14 +93,18 @@ Workers & Pages → Create → Pages → **Connect to Git** → 选中刚才推�
 | `NEXT_PUBLIC_R2_DOMAIN` | 留空 | R2 自定义域名，没配 R2 就留空 |
 | `NEXT_PUBLIC_BASE_PATH` | 留空 | Cloudflare Pages 部署在域名根目录，不需要子路径 |
 
+> Pages 项目的构建日志里**不会出现** deploy 命令。若日志出现
+> `Executing user deploy command: npx wrangler deploy`，说明建的是 Workers 项目，
+> 删掉重建为 Pages。
+
 ### 5. 部署
 
 点 Save and Deploy。成功后 `git push` 会自动触发重新构建。
 
 ### Node 版本
 
-仓库根目录的 `.node-version`（20）与 `package.json` 的 `engines.node`（`>=20`）已声明，
-Cloudflare 会自动识别。若构建报 Node 版本错误，在环境变量加 `NODE_VERSION=20`。
+仓库根目录的 `.node-version`（22）与 `package.json` 的 `engines.node`（`>=22.19.0`）已声明，
+Cloudflare 会自动识别。若构建报 Node 版本错误，在环境变量加 `NODE_VERSION=22`。
 
 ### 验证
 
@@ -102,6 +112,31 @@ Cloudflare 会自动识别。若构建报 Node 版本错误，在环境变量加
 - 打开 `https://<项目名>.pages.dev/sitemap.xml`，确认 URL 前缀是 `NEXT_PUBLIC_SITE_URL` 对应域名。
 
 > 之所以用 `output: 'export'` + `out` 目录，而不是 Pages 默认的 Next.js SSR 适配：本站工具全在浏览器本地运行，不需要服务端，纯静态更快更省事，也避开 Node 兼容性坑。
+
+## 语音代理 Worker（可选，独立部署）
+
+`worker/` 目录下是一个独立的 Cloudflare Worker，与 Pages 项目**无关**，不参与 Pages 构建，
+也不需要部署才能让站点正常工作。
+
+它的作用是解除「文字转语音」工具的浏览器限制：微软 Edge 朗读服务在握手时校验
+User-Agent 必须同时含 `Mozilla/` 与 `Edg`，浏览器无法伪造该标识，因此 Chrome /
+Safari / Firefox 直连会被 403。部署这个 Worker 后，前端在非 Edge 浏览器下改走
+代理，由代理在出站时替换 UA。
+
+部署（Dashboard 方式）：
+
+1. Cloudflare Dashboard → Workers & Pages → Create → **Worker**（注意不是 Pages）
+2. 把 `worker/tts-proxy.js` 的内容粘贴进「编辑代码」→ Deploy
+3. 在 Pages 项目的环境变量里加 `NEXT_PUBLIC_TTS_PROXY` = `https://<你的worker>.workers.dev`
+4. 重新部署 Pages
+
+不部署也不影响使用——只是非 Edge 浏览器下 TTS 工具会提示改用 Edge。
+
+命令行方式（需要 Node ≥ 22.19）：
+
+```bash
+cd worker && npx wrangler deploy
+```
 
 ## 部署到 GitHub Pages（备选）
 
