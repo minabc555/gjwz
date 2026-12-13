@@ -35,7 +35,7 @@ button, input, textarea, select { font-family: inherit; }
   padding: 0 20px;
 }
 
-/* ---------- Header（双层导航，仿记灵） ---------- */
+/* ---------- Header（双层导航） ---------- */
 .site-header {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -396,7 +396,7 @@ textarea.field { min-height: 180px; line-height: 1.6; font-family: ui-monospace,
   border-radius: 20px; padding: 4px 12px; margin-bottom: 18px;
 }
 
-/* 虚线上传区（仿记灵工具页） */
+/* 虚线上传区 */
 .dropzone {
   border: 1.5px dashed #cfd4da;
   border-radius: 12px;
