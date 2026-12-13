@@ -11,7 +11,17 @@ import PrintSheet from './PrintSheet';
 import VideoTool from './VideoTool';
 import IdPhotoTool from './IdPhotoTool';
 import ScreenRecordTool from './ScreenRecordTool';
+import CalcTool from './CalcTool';
+import DesignTool from './DesignTool';
+import DevTool from './DevTool';
+import FunTool from './FunTool';
+import OfficeTool from './OfficeTool';
 import { genericMap } from '@/lib/genericMap';
+import { getCalcConfig } from '@/lib/calcMap';
+import { getDesignConfig } from '@/lib/designMap';
+import { getDevConfig } from '@/lib/devMap';
+import { getFunConfig } from '@/lib/funMap';
+import { getOfficeConfig } from '@/lib/officeMap';
 import { getRefTable } from '@/lib/refData';
 import { getImageConfig } from '@/lib/imageMap';
 import { getPdfConfig } from '@/lib/pdfMap';
@@ -44,6 +54,10 @@ const registry: Record<string, React.ComponentType> = {
   texttongji: dynamic(() => import('./TextCounter')),
   urlencode: dynamic(() => import('./UrlEncode')),
   pdfhb: dynamic(() => import('./PdfMerge')),
+  qrcoderead: dynamic(() => import('./QrcodeTool')),
+  itwords: dynamic(() => import('./TtsTool')),
+  idphotos: dynamic(() => import('./IdPhotoTool')),
+  bihua: dynamic(() => import('./StrokeTool')),
 };
 
 export default function ToolRenderer({ slug }: { slug: string }) {
@@ -77,7 +91,27 @@ export default function ToolRenderer({ slug }: { slug: string }) {
   const video = getVideoConfig(slug);
   if (video) return <VideoTool {...video} />;
 
-  // 4) 通用文本/编码/计算
+  // 4) 开发者工具引擎（代码生成 / 格式化 / 转义 / 生成器）
+  const dev = getDevConfig(slug);
+  if (dev) return <DevTool config={dev} />;
+
+  // 4.1) 计算器引擎（公式型工具：单位换算 / 健康 / 财务 / 日期 / 装修）
+  const calc = getCalcConfig(slug);
+  if (calc) return <CalcTool config={calc} />;
+
+  // 4.2) 设计 / 前端工具（颜色、CSS 调试、图片处理）
+  const design = getDesignConfig(slug);
+  if (design) return <DesignTool config={design} />;
+
+  // 4.3) 趣味 / 模板工具
+  const fun = getFunConfig(slug);
+  if (fun) return <FunTool config={fun} />;
+
+  // 4.35) Office 文档工具（Word / Excel / PPT 解析、转换、合并）
+  const office = getOfficeConfig(slug);
+  if (office) return <OfficeTool config={office} />;
+
+  // 4.4) 通用文本/编码/计算
   const cfg = genericMap[slug];
   if (cfg) return <GenericTool {...cfg} />;
 

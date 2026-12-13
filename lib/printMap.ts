@@ -11,6 +11,7 @@ export const printMap: Record<string, SheetConfig> = {
   'dian_print': { kind: 'grid', label: '点阵格纸', rows: 20, cols: 20, cellStyle: 'dot', note: '点阵辅助书写，适合儿童练字与描红。' },
   'cao_print': { kind: 'line', label: '草稿纸打印纸', rows: 22, cols: 1, note: '普通横线草稿纸，可调行数。' },
   'cuotiji_print': { kind: 'grid', label: '错题集打印纸（方格）', rows: 12, cols: 10, cellStyle: 'square', note: '方格错题本，便于计算与誊写。' },
+  'tianzige': { kind: 'grid', label: '田字格字贴生成器', rows: 14, cols: 14, cellStyle: 'tian', note: '标准田字格字帖，可调行列数后打印或导出。' },
   'tianpy_print': { kind: 'grid', label: '田字格拼音纸', rows: 14, cols: 14, cellStyle: 'tian', note: '标准田字格，用于拼音书写练习。' },
   'kbmzg_print': { kind: 'grid', label: '空白米字格', rows: 14, cols: 14, cellStyle: 'mi', note: '米字格辅助定位，适合硬笔书法临摹。' },
   'lzz_print': { kind: 'grid', label: '练字纸', rows: 14, cols: 14, cellStyle: 'tian', note: '田字格练字专用，可调行列。' },
