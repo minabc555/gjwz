@@ -1,1 +1,1 @@
-# 工具集市（Next.js + Cloudflare Pages + R2）
+# 工具集市
