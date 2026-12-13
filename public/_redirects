@@ -1,0 +1,10 @@
+# Cloudflare Pages 路由规则
+# 文档：https://developers.cloudflare.com/pages/configuration/redirects/
+#
+# 说明：本项目 next.config.mjs 开了 trailingSlash: true，构建产物中每个路由
+# 都是「目录 + index.html」结构（如 /tools/pdf-merge/index.html）。
+# Cloudflare Pages 原生支持目录索引访问，无需额外规则，此处只做路径规范化。
+
+# 补尾斜杠，统一到目录形式
+/tools/:slug  /tools/:slug/  301
+/blog/:slug   /blog/:slug/   301

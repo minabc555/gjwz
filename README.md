@@ -50,18 +50,75 @@ npm run typecheck
 
 ## 部署到 Cloudflare Pages
 
-1. GitHub 建 **private** 仓库，推送本项目（Pages 读私有仓库需先在 Cloudflare 授权 GitHub App）。
-2. Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git，选中仓库。
-3. 构建设置：
-   - Framework preset: **Next.js**
-   - Build command: `npm run build`
-   - Build output directory: `out`
-4. 环境变量（Settings → Environment variables）：
-   - `NEXT_PUBLIC_SITE_URL` = 你的 Pages 域名或自定义域名
-   - `NEXT_PUBLIC_R2_DOMAIN` = R2 自定义域名（没有就先留空）
-5. 保存并部署。后续 `git push` 自动触发重新构建。
+本站是 Next.js 静态导出（`output: 'export'`），Cloudflare Pages 走 Git 集成自动构建。
+
+### 1. 推代码到 GitHub
+
+```bash
+git remote add origin https://github.com/<你的账号>/<仓库名>.git
+git push -u origin main
+```
+
+仓库设为 **private** 或 **public** 都可以：
+- **public**：Cloudflare 连接时直接能选中，无需额外授权（最省事）。
+- **private**：需先在 Cloudflare Dashboard → Settings → Applications 里授权 GitHub App，才能选到该仓库。
+
+### 2. Cloudflare Dashboard 创建 Pages 项目
+
+Workers & Pages → Create → Pages → **Connect to Git** → 选中刚才推的仓库。
+
+### 3. 构建设置（关键三项）
+
+| 项 | 值 |
+|---|---|
+| Framework preset | **None** |
+| Build command | `npm run build` |
+| Build output directory | `out` |
+
+> Framework preset 选 **None** 而不是 Next.js：Cloudflare 的 Next.js 预设走 SSR（Workers 运行时），
+> 本站全是浏览器本地运行的静态页面，不需要服务端。选 None + `out` 目录就是纯静态托管，
+> 更快、更省 Worker 额度，也避开 Node 兼容性坑。构建命令和输出目录填错会部署出空站。
+
+### 4. 环境变量（Settings → Environment variables）
+
+| 变量 | 值 | 说明 |
+|---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | `https://<项目名>.pages.dev` | 用于 sitemap / canonical，绑定自定义域名后改成你的域名 |
+| `NEXT_PUBLIC_R2_DOMAIN` | 留空 | R2 自定义域名，没配 R2 就留空 |
+| `NEXT_PUBLIC_BASE_PATH` | 留空 | Cloudflare Pages 部署在域名根目录，不需要子路径 |
+
+### 5. 部署
+
+点 Save and Deploy。成功后 `git push` 会自动触发重新构建。
+
+### Node 版本
+
+仓库根目录的 `.node-version`（20）与 `package.json` 的 `engines.node`（`>=20`）已声明，
+Cloudflare 会自动识别。若构建报 Node 版本错误，在环境变量加 `NODE_VERSION=20`。
+
+### 验证
+
+- 打开 `https://<项目名>.pages.dev/tools/text2voice/`，确认 TTS 工具页面正常渲染。
+- 打开 `https://<项目名>.pages.dev/sitemap.xml`，确认 URL 前缀是 `NEXT_PUBLIC_SITE_URL` 对应域名。
 
 > 之所以用 `output: 'export'` + `out` 目录，而不是 Pages 默认的 Next.js SSR 适配：本站工具全在浏览器本地运行，不需要服务端，纯静态更快更省事，也避开 Node 兼容性坑。
+
+## 部署到 GitHub Pages（备选）
+
+若不使用 Cloudflare，GitHub Pages 也可托管本站产物：
+
+```bash
+NEXT_PUBLIC_SITE_URL=https://<账号>.github.io NEXT_PUBLIC_BASE_PATH=/<仓库名> npm run build
+```
+
+`NEXT_PUBLIC_BASE_PATH` 必须是子路径，否则 `_next/` 静态资源和站内链接会 404。
+推送产物到 `gh-pages` 分支：
+
+```bash
+git subtree push --prefix out origin gh-pages
+```
+
+再在仓库 Settings → Pages → Source 选 `gh-pages` 分支 / root。
 
 ## R2 大文件（WASM / AI 模型）
 
