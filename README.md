@@ -48,32 +48,30 @@ npm run typecheck
 
 构建后 `out/` 就是可直接部署的纯静态站点，无任何服务端依赖。
 
-## 部署到 Cloudflare Pages
+## 部署到 Cloudflare
 
-本站是 Next.js 静态导出（`output: 'export'`），Cloudflare Pages 走 Git 集成自动构建。
+本站是 Next.js 静态导出（`output: 'export'`），产物在 `out/`，纯静态无服务端逻辑。
+Cloudflare 上有两条路都可用，选一条即可。
 
-> ⚠️ **必须用 Pages，不能用 Workers。** 本站是纯静态导出，没有服务端逻辑。
-> 若在 Workers 里创建项目并选 Next.js 框架预设，Cloudflare 会启用 OpenNext SSR
-> 适配器并自动执行 `npx wrangler deploy`，既与 `output: 'export'` 冲突，
-> 又会因新版 wrangler 要求 Node ≥ 22.19 而失败（报 `zstd: createZstdDecompress
-> .bind` undefined）。Pages 项目没有 deploy 命令，纯静态托管，无需任何适配器。
+### 方案 A：Cloudflare Pages（推荐）
 
-### 1. 推代码到 GitHub
+Pages 无 deploy 命令、无 Worker 运行时额度、最省心。
+
+**1. 推代码到 GitHub**
 
 ```bash
 git remote add origin https://github.com/<你的账号>/<仓库名>.git
 git push -u origin main
 ```
 
-仓库设为 **private** 或 **public** 都可以：
-- **public**：Cloudflare 连接时直接能选中，无需额外授权（最省事）。
-- **private**：需先在 Cloudflare Dashboard → Settings → Applications 里授权 GitHub App，才能选到该仓库。
+仓库 **public** 或 **private** 都可以：public 仓库 Cloudflare 连接时直接能选中；
+private 需先在 Dashboard → Settings → Applications 里授权 GitHub App。
 
-### 2. Cloudflare Dashboard 创建 Pages 项目
+**2. 创建 Pages 项目**
 
-Workers & Pages → Create → **Pages**（不是 Workers）→ **Connect to Git** → 选中刚才推的仓库。
+Workers & Pages → Create → **Pages**（不是 Workers）→ **Connect to Git** → 选中仓库。
 
-### 3. 构建设置（关键三项）
+**3. 构建设置**
 
 | 项 | 值 |
 |---|---|
@@ -81,37 +79,64 @@ Workers & Pages → Create → **Pages**（不是 Workers）→ **Connect to Git
 | Build command | `npm run build` |
 | Build output directory | `out` |
 
-> Framework preset 选 **None** 而不是 Next.js：Cloudflare 的 Next.js 预设走 SSR（Workers 运行时），
-> 本站全是浏览器本地运行的静态页面，不需要服务端。选 None + `out` 目录就是纯静态托管，
-> 更快、更省 Worker 额度，也避开 Node 兼容性坑。构建命令和输出目录填错会部署出空站。
+> Framework preset 选 **None**：Next.js 预设会让 Cloudflare 走 SSR（Workers 运行时），
+> 本站不需要服务端。选错会部署出空站。
 
-### 4. 环境变量（Settings → Environment variables）
+**4. 环境变量**
 
-| 变量 | 值 | 说明 |
+| 变量 | 值 |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | `https://<项目名>.pages.dev` |
+| `NEXT_PUBLIC_R2_DOMAIN` | 留空 |
+| `NEXT_PUBLIC_BASE_PATH` | 留空 |
+
+**5. 部署**：Save and Deploy。之后每次 `git push` 自动重建。
+
+### 方案 B：Cloudflare Workers 静态资源
+
+若已经建了 Workers 项目（或更想用 `*.workers.dev` 域名），根目录的 `wrangler.jsonc`
+已声明把 `out/` 作为静态资源部署，**直接复用现有项目即可，无需重建**。
+
+Dashboard 设置：
+
+| 项 | 值 |
+|---|---|
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+
+`wrangler.jsonc` 里的 `assets.directory` 指向 `./out`，wrangler 会跳过
+「检测到 Next.js → 跑 @opennextjs/cloudflare migrate」的自动流程，直接上传静态文件。
+
+> ⚠️ **为什么必须保留 `wrangler.jsonc`**：没有它，wrangler 会检测到 `next` 依赖，
+> 自动启用 OpenNext SSR 适配器并执行 `@opennextjs/cloudflare migrate`。而
+> `output: 'export'` 不生成 `.next/standalone/`，OpenNext 必然报
+> `ENOENT: .../.next/standalone/.next/server/pages-manifest.json`。
+> 有 `wrangler.jsonc` 就没有这个问题。
+
+### 两种方案的差异
+
+| | Pages | Workers 静态资源 |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | `https://<项目名>.pages.dev` | 用于 sitemap / canonical，绑定自定义域名后改成你的域名 |
-| `NEXT_PUBLIC_R2_DOMAIN` | 留空 | R2 自定义域名，没配 R2 就留空 |
-| `NEXT_PUBLIC_BASE_PATH` | 留空 | Cloudflare Pages 部署在域名根目录，不需要子路径 |
-
-> Pages 项目的构建日志里**不会出现** deploy 命令。若日志出现
-> `Executing user deploy command: npx wrangler deploy`，说明建的是 Workers 项目，
-> 删掉重建为 Pages。
-
-### 5. 部署
-
-点 Save and Deploy。成功后 `git push` 会自动触发重新构建。
+| 域名 | `<项目名>.pages.dev` | `<worker名>.<账号子域>.workers.dev` |
+| 服务端运行时 | 无 | 无（纯静态资源 Worker） |
+| Worker 请求额度 | 不计 | 计（但静态资源命中缓存，量很小） |
+| 需要 deploy 命令 | 否 | 是（`npx wrangler deploy`） |
 
 ### Node 版本
 
 仓库根目录的 `.node-version`（22）与 `package.json` 的 `engines.node`（`>=22.19.0`）已声明，
 Cloudflare 会自动识别。若构建报 Node 版本错误，在环境变量加 `NODE_VERSION=22`。
 
+> Node 22 是硬要求：新版 wrangler 要求 `>=22.19.0`，Node 20 下会报
+> `zstd: createZstdDecompress.bind undefined`。
+
 ### 验证
 
 - 打开 `https://<项目名>.pages.dev/tools/text2voice/`，确认 TTS 工具页面正常渲染。
 - 打开 `https://<项目名>.pages.dev/sitemap.xml`，确认 URL 前缀是 `NEXT_PUBLIC_SITE_URL` 对应域名。
+- 随便打开一个工具页，确认 JS 正常加载（本站工具全靠客户端 JS 处理）。
 
-> 之所以用 `output: 'export'` + `out` 目录，而不是 Pages 默认的 Next.js SSR 适配：本站工具全在浏览器本地运行，不需要服务端，纯静态更快更省事，也避开 Node 兼容性坑。
+> 之所以用 `output: 'export'` + `out` 目录，而不是 Cloudflare 默认的 Next.js SSR 适配：本站工具全在浏览器本地运行，不需要服务端，纯静态更快更省事，也避开 Node 兼容性坑。
 
 ## 语音代理 Worker（可选，独立部署）
 

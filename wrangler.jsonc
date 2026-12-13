@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Cloudflare Workers 静态资源部署配置
+  //
+  // 本站是 Next.js 静态导出（output: 'export'），产物在 out/，
+  // 不需要 OpenNext 这类 SSR 适配器。声明 assets 后，wrangler 会跳过
+  // 「检测到 Next.js → 跑 @opennextjs/cloudflare migrate」的自动流程，
+  // 直接把 out/ 作为静态资源上传，部署到 Worker。
+  //
+  // 与 Cloudflare Pages 等价（都是纯静态托管），区别只是 Pages 无需
+  // wrangler、不吃 Worker 运行时额度。若已有 Pages 项目，本文件无副作用。
+  "name": "gjwz",
+  "compatibility_date": "2026-12-13",
+  "assets": {
+    "directory": "./out",
+    // 找不到的路径回落到 404.html
+    "not_found_handling": "404-page"
+  }
+}

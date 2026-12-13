@@ -6,5 +6,10 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# wrangler 本地状态与构建缓存
 .wrangler/
-*.tsbuildinfo
+.wrangler-dryrun/
+.open-next/
+.open-next.output/
+.dev.vars
