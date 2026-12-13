@@ -1,0 +1,17 @@
+/** 站点常量 —— 部署前改这里的域名 */
+export const siteConfig = {
+  name: '工具集市',
+  slogan: '打开即用的在线工具箱',
+  description:
+    '免费在线工具集合，涵盖 PDF、图片、音视频、文字、编程开发等 300+ 实用工具，多数在浏览器本地处理，无需上传文件，安全高效。',
+  // 部署到 Cloudflare Pages 后改成你的域名，用于 sitemap / canonical
+  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://example.pages.dev',
+  // R2 自定义域名的公共地址，放大体积 WASM / AI 模型。没有就留空。
+  r2Domain: process.env.NEXT_PUBLIC_R2_DOMAIN || '',
+};
+
+/** 拼接 R2 资源完整地址；未配置返回空串，调用方需处理降级 */
+export function r2Url(key?: string): string {
+  if (!key || !siteConfig.r2Domain) return '';
+  return `${siteConfig.r2Domain.replace(/\/$/, '')}/${key.replace(/^\//, '')}`;
+}

@@ -1,0 +1,10 @@
+# 仅用于通过 wrangler 管理 R2 资源；Pages 静态站本身用 dashboard/Git 集成部署即可。
+# 把此文件复制为 wrangler.toml 并填入你的 bucket 名。
+
+name = "toolbox-assets"
+compatibility_date = "2026-12-12"
+
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "toolbox-assets"
+preview_bucket_name = "toolbox-assets-preview"
