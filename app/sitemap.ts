@@ -1,13 +1,13 @@
 import type { MetadataRoute } from 'next';
 import { tools } from '@/lib/tools';
 import { getAllPosts } from '@/lib/posts';
-import { siteConfig } from '@/lib/site';
+import { siteOrigin } from '@/lib/site';
 
 export const dynamic = 'force-static';
 
 /** 构建时生成 sitemap.xml，收录每个工具独立 URL */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = siteConfig.url.replace(/\/$/, '');
+  const base = siteOrigin();
   const now = new Date();
   return [
     { url: base + '/', lastModified: now, changeFrequency: 'weekly', priority: 1 },

@@ -397,15 +397,44 @@ export function buildSsml(opts: SynthOptions): string {
     + `<voice name='${opts.voice}'>${inner}</voice></speak>`;
 }
 
+/**
+ * 可选的 WebSocket 代理地址（Cloudflare Worker）。
+ * 配置后，非 Edge 浏览器会改走代理，由代理在出站时替换成 Edge 的 User-Agent。
+ * 留空则所有浏览器都直连（仅 Edge 可用）。
+ */
+const PROXY = (process.env.NEXT_PUBLIC_TTS_PROXY || '').trim();
+
+export function hasTtsProxy(): boolean {
+  return !!PROXY;
+}
+
+/** 构造上游合成地址 */
+function upstreamUrl(): string {
+  const qs = new URLSearchParams({
+    TrustedClientToken: TRUSTED_CLIENT_TOKEN,
+    ConnectionId: uuid(),
+    'Sec-MS-GEC': generateSecMsGec(),
+    'Sec-MS-GEC-Version': SEC_MS_GEC_VERSION,
+  });
+  return `https://${BASE_URL}/edge/v1?${qs.toString()}`;
+}
+
+/** 最终连接的 WebSocket 地址：Edge 直连，其它浏览器优先走代理 */
+export function synthesisWsUrl(): string {
+  const upstream = upstreamUrl();
+  if (isEdgeBrowser() || !PROXY) {
+    return upstream.replace(/^https:/, 'wss:');
+  }
+  // http:// 代理用 ws://，https:// 代理用 wss://
+  const scheme = /^http:\/\//i.test(PROXY) ? 'ws' : 'wss';
+  const host = PROXY.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+  return `${scheme}://${host}/?target=${encodeURIComponent(upstream)}`;
+}
+
 /** 通过 Edge TTS WebSocket 合成语音，返回 MP3 Blob */
 export function synthesize(opts: SynthOptions): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    const gec = generateSecMsGec();
-    const connectionId = uuid();
-    const url = `wss://${BASE_URL}/edge/v1?TrustedClientToken=${TRUSTED_CLIENT_TOKEN}`
-      + `&ConnectionId=${connectionId}`
-      + `&Sec-MS-GEC=${encodeURIComponent(gec)}`
-      + `&Sec-MS-GEC-Version=${SEC_MS_GEC_VERSION}`;
+    const url = synthesisWsUrl();
 
     const ws = new WebSocket(url);
     // 浏览器默认以 Blob 形式投递二进制帧，必须显式改为 ArrayBuffer 才能取到音频负载
@@ -477,12 +506,18 @@ export function synthesize(opts: SynthOptions): Promise<Blob> {
       }
     };
 
-    ws.onerror = () => fail('连接语音服务失败（若使用 Chrome / Safari 等浏览器，请改用 Edge 浏览器打开本页）');
+    ws.onerror = () => fail(connectionErrorHint());
     ws.onclose = () => {
       window.clearTimeout(timer);
       if (!settled) fail('语音服务连接被中断');
     };
   });
+}
+
+/** 连接失败时的用户提示：区分「浏览器不支持」和「服务暂时不可用」 */
+function connectionErrorHint(): string {
+  if (isEdgeBrowser() || hasTtsProxy()) return '连接语音服务失败，请稍后重试';
+  return '当前浏览器无法连接语音服务（微软会校验浏览器标识），请改用 Microsoft Edge 打开本页';
 }
 
 /**

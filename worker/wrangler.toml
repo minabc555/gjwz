@@ -1,0 +1,4 @@
+name = "toolbox-tts-proxy"
+main = "tts-proxy.js"
+compatibility_date = "2026-12-13"
+compatibility_flags = ["nodejs_compat"]

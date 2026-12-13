@@ -5,6 +5,7 @@ import { Download, Loader2, Play, RefreshCw, Volume2 } from 'lucide-react';
 import {
   EMOTION_PRESETS,
   fetchVoices,
+  hasTtsProxy,
   isEdgeBrowser,
   synthesize,
   voiceMeta,
@@ -34,6 +35,8 @@ export default function TtsTool() {
   useEffect(() => {
     setEdge(isEdgeBrowser());
   }, []);
+
+  const proxyOn = hasTtsProxy();
 
   const [voiceErr, setVoiceErr] = useState('');
 
@@ -110,11 +113,20 @@ export default function TtsTool() {
     <>
       {!edge && (
         <div className="notice">
-          <h3>建议使用 Edge 浏览器</h3>
-          <p>
-            语音服务会校验浏览器标识，Chrome / Safari / Firefox 浏览器下可能返回 403，
-            使用 <code>Microsoft Edge</code> 打开本页即可正常合成与下载。
-          </p>
+          <h3>{proxyOn ? '已启用语音代理' : '建议使用 Edge 浏览器'}</h3>
+          {proxyOn ? (
+            <p>
+              本站已配置语音代理，可以正常合成与下载。若仍失败，请检查代理服务是否可用。
+            </p>
+          ) : (
+            <>
+              <p>
+                微软的语音服务会校验请求的浏览器标识，浏览器自身无法修改该标识，
+                因此当前浏览器直连会被拒绝（403）。使用 <code>Microsoft Edge</code>{' '}
+                打开本页即可正常合成与下载；Edge 移动版（手机 / 平板）同样支持。
+              </p>
+            </>
+          )}
         </div>
       )}
 
