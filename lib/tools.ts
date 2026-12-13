@@ -24,6 +24,8 @@ export interface Tool {
   featured?: boolean;
   status: 'ready' | 'planned';
   r2Asset?: string;
+  /** 覆盖页面下方的通用说明文案（通用模板不适用的工具使用） */
+  doc?: { usage?: string[]; faq?: [string, string][] };
 }
 
 export interface Category {
@@ -104,8 +106,22 @@ export const tools: Tool[] = [
   {
     slug: 'text2voice', name: '文字转语音',
     description: '将文字转化为自然流畅的人声，具有一定的感情色彩。',
-    category: 'daily', icon: 'Sparkles', keywords: [],
-    status: 'ready', featured: true, r2Asset: 'models/asr/whisper-tiny.wasm',
+    category: 'daily', icon: 'Sparkles', keywords: ['文字转语音', '语音合成', 'tts', '配音'],
+    status: 'ready', featured: true,
+    doc: {
+      usage: [
+        '文字转语音支持 14 个中文配音角色（云希、晓晓、云阳、云夏、晓北、曉佳、曉曼、雲龍、曉臻、曉雨、雲哲等）以及 300+ 个外语音色，角色列表直接来自微软 Edge 朗读服务，始终保持最新。',
+        '「情绪预设」提供 19 种语气方案（欢快、悲伤、生气、紧张、抒情、新闻播报等）。选择后会自动写入语速与音调滑杆，你可以在此基础上继续手动微调，得到更贴合用途的语调。',
+        '合成完成后可直接试听，或点击「下载 MP3」把音频保存到本地使用，文件格式为 24kHz / 48kbps 单声道 MP3。',
+        '需要说明的是：本工具调用的是微软 Edge 浏览器的朗读服务，文本会发送至微软服务器进行合成，不经过本站服务器；服务方会校验浏览器标识，因此请使用 Microsoft Edge 浏览器打开本页，否则会提示 403 无法合成。',
+      ],
+      faq: [
+        ['为什么在 Chrome / Safari 里提示 403？', '微软朗读服务会校验请求的浏览器标识，必须是 Edge 浏览器。浏览器无法伪造该标识，请改用 Microsoft Edge 打开本页。'],
+        ['支持真正的「情感风格」标签吗？', '微软 Edge 朗读接口只接受 speak > voice > prosody 这一种 SSML 结构，官方 Azure 的 mstts:express-as 情感标签会被服务端判定为「SSML is invalid」而拒绝。因此本工具改用 prosody 的音调与语调组合来实现情绪预设，合成结果真实可听。'],
+        ['文字会保存到哪里？', '文本会发送到微软的语音合成服务端用于生成音频，本站不存储你的文本与音频，页面关闭后音频链接即失效。'],
+        ['合成的音频清晰度如何？', '输出固定为 24kHz / 48kbps 单声道 MP3，与 Edge 浏览器朗读质量一致，适合配音、朗读、短视频口播等场景。'],
+      ],
+    },
   },
   {
     slug: 'ppt', name: 'PPT模板',

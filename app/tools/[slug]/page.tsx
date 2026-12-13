@@ -99,16 +99,30 @@ export default async function ToolPage({
 
       <div className="tool-doc">
         <h3><span className="doc-icon">📖</span> {tool.name}使用说明</h3>
-        <p>{tool.name}是一款免费在线工具，{tool.description}无需安装软件，打开网页即可使用，兼容电脑和手机浏览器。</p>
-        <p>使用步骤：在上方输入区填写或上传内容，点击对应功能按钮即可完成处理，结果会显示在输出区，一键复制或下载即可。整个过程在浏览器本地完成，速度快且保护隐私。</p>
-        <p>本站工具均免费开放，无广告干扰（ AdSense 合作后可能展示少量展示广告以支持站点运营），不需要注册账号。如果工具对你有帮助，欢迎分享给需要的朋友。</p>
+        {tool.doc?.usage ? (
+          tool.doc.usage.map((p, i) => <p key={i}>{p}</p>)
+        ) : (
+          <>
+            <p>{tool.name}是一款免费在线工具，{tool.description}无需安装软件，打开网页即可使用，兼容电脑和手机浏览器。</p>
+            <p>使用步骤：在上方输入区填写或上传内容，点击对应功能按钮即可完成处理，结果会显示在输出区，一键复制或下载即可。整个过程在浏览器本地完成，速度快且保护隐私。</p>
+            <p>本站工具均免费开放，无广告干扰（ AdSense 合作后可能展示少量展示广告以支持站点运营），不需要注册账号。如果工具对你有帮助，欢迎分享给需要的朋友。</p>
+          </>
+        )}
       </div>
 
       <div className="tool-doc">
         <h3><span className="doc-icon">❓</span> 常见问题</h3>
-        <p><strong>Q：{tool.name} 需要付费吗？</strong><br />A：完全免费，无需注册登录，打开即用。</p>
-        <p><strong>Q：数据安全吗？</strong><br />A：多数工具在浏览器本地处理，内容不上传服务器；需要下载模型的工具会在页面明确提示。</p>
-        <p><strong>Q：支持手机使用吗？</strong><br />A：支持，页面适配移动端浏览器，随时随地可用。</p>
+        {tool.doc?.faq ? (
+          tool.doc.faq.map(([q, a], i) => (
+            <p key={i}><strong>Q：{q}</strong><br />A：{a}</p>
+          ))
+        ) : (
+          <>
+            <p><strong>Q：{tool.name} 需要付费吗？</strong><br />A：完全免费，无需注册登录，打开即用。</p>
+            <p><strong>Q：数据安全吗？</strong><br />A：多数工具在浏览器本地处理，内容不上传服务器；需要下载模型的工具会在页面明确提示。</p>
+            <p><strong>Q：支持手机使用吗？</strong><br />A：支持，页面适配移动端浏览器，随时随地可用。</p>
+          </>
+        )}
       </div>
 
       {related.length > 0 && (

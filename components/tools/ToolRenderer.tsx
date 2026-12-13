@@ -30,6 +30,7 @@ const registry: Record<string, React.ComponentType> = {
   'url-encode': dynamic(() => import('./UrlEncode')),
   timestamp: dynamic(() => import('./TimestampTool')),
   'pdf-merge': dynamic(() => import('./PdfMerge')),
+  text2voice: dynamic(() => import('./TtsTool')),
   // 原始 slug 别名
   json: dynamic(() => import('./JsonFormat')),
   base64img: dynamic(() => import('./Base64Tool')),

@@ -17,7 +17,6 @@ export interface GenericConfig {
 const A = (label: string, key: string): ToolAction => ({ label, key });
 
 export const genericMap: Record<string, GenericConfig> = {
-  'text2voice': { actions: [A('统计','count')], placeholder: '输入内容（文字转语音）' },
   'ppt': { actions: [A('统计','count')], placeholder: '输入内容（PPT模板）' },
   'excel': { actions: [A('统计','count')], placeholder: '输入内容（Excel模板）' },
   'wordjl': { actions: [A('统计','count')], placeholder: '输入内容（个人简历模板）' },
